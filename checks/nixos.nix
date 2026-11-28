@@ -30,10 +30,12 @@ let
 
   absolute = evalWith { "/etc/app/config.json".settings.a = 1; };
   relative = evalWith { "app/config.json".settings.a = 1; };
+  plist = evalWith { "/etc/app/config.plist".settings.a = 1; };
   empty = evalWith { };
 in
 assert lib.hasInfix "config-merges" absolute.system.activationScripts.configMerges.text;
 assert failedMergeAssertions absolute == [ ];
 assert failedMergeAssertions relative != [ ];
+assert failedMergeAssertions plist != [ ];
 assert !(empty.system.activationScripts ? configMerges);
 pkgs.runCommand "config-merges-nixos-eval" { } "touch $out"

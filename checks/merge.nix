@@ -1,9 +1,35 @@
 { pkgs, configMergeLib }:
 
 let
+  inherit (pkgs) lib;
   merge = configMergeLib.mergeFileScript pkgs;
   fixtures = ./fixtures;
   settings = "${fixtures}/settings.json";
+  plistSettings = configMergeLib.settingsFile pkgs "plist" (
+    lib.importJSON settings // { "dot.key" = "d"; }
+  );
+  touchMarker = pkgs.writeShellScript "touch-marker" ''touch "$PWD/changed"'';
+
+  plistTests = ''
+    echo "merges plist"
+    install -m 640 ${fixtures}/input.plist target.plist
+    ${merge} "$PWD/target.plist" plist ${plistSettings}
+    diff -u <(/usr/bin/plutil -p ${fixtures}/expected.plist) <(/usr/bin/plutil -p target.plist)
+    [ "$(stat -c %a target.plist)" = 640 ]
+
+    echo "leaves a merged plist untouched"
+    cp target.plist before.plist
+    ${merge} "$PWD/target.plist" plist ${plistSettings}
+    cmp before.plist target.plist
+
+    echo "keeps binary plists binary"
+    cp ${fixtures}/input.plist binary.plist
+    chmod 644 binary.plist
+    /usr/bin/plutil -convert binary1 binary.plist
+    ${merge} "$PWD/binary.plist" plist ${plistSettings}
+    [ "$(head -c 6 binary.plist)" = bplist ]
+    diff -u <(/usr/bin/plutil -p ${fixtures}/expected.plist) <(/usr/bin/plutil -p binary.plist)
+  '';
 in
 pkgs.runCommand "config-merges-merge" { } ''
   set -euo pipefail
@@ -31,6 +57,16 @@ pkgs.runCommand "config-merges-merge" { } ''
   ${merge} "$PWD/link.json" json ${settings}
   [ -L link.json ]
   diff -u ${fixtures}/expected.json real.json
+
+  echo "runs onChange only when the file changes"
+  install -m 644 ${fixtures}/input.json target.json
+  ${merge} "$PWD/target.json" json ${settings} ${touchMarker}
+  [ -e changed ]
+  rm changed
+  ${merge} "$PWD/target.json" json ${settings} ${touchMarker}
+  [ ! -e changed ]
+
+  ${lib.optionalString pkgs.stdenv.isDarwin plistTests}
 
   touch $out
 ''

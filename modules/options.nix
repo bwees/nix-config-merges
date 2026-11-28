@@ -21,7 +21,12 @@ in
           format = lib.mkOption {
             type = lib.types.nullOr (lib.types.enum configMergeLib.formats);
             default = null;
-            description = "File format. Inferred from the file extension when null.";
+            description = "File format. Inferred from the file extension when null. `plist` is nix-darwin only.";
+          };
+          onChange = lib.mkOption {
+            type = lib.types.lines;
+            default = "";
+            description = "Shell commands run as root after the file is rewritten. Not run when the file is unchanged.";
           };
         };
       }
