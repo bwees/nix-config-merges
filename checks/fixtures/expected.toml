@@ -1,0 +1,6 @@
+list = [9]
+new = "x"
+
+[a]
+b = 2
+keep = true

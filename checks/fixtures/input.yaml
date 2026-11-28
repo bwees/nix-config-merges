@@ -1,0 +1,7 @@
+# comment
+a:
+  b: 1
+  keep: true
+list:
+  - 1
+  - 2

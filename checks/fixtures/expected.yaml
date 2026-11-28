@@ -1,0 +1,7 @@
+# comment
+a:
+  b: 2
+  keep: true
+list:
+  - 9
+new: x
